@@ -1,0 +1,6 @@
+# Experimental coverage profile for tools/replay_rgbd_frontend.py.
+# Not used by the production StructuralOdometry node and not a production default.
+# USB 1257 frames: DEGRADED 442 -> 408 (-7.7%); ETH3D lab_room_2 precision unchanged.
+rgbd_frontend:
+  min_inliers: 16
+  min_matches: 10

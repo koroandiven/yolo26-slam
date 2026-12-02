@@ -1,0 +1,131 @@
+# structural_edge SLAM 阈值与类别白名单(USB 相机 v8)
+# 对应 docs/usb_v8_structural_edge_slam_plan.md 的 M1~M4。
+# 标注"待标定"的值为初值, 需在 M0/M1 实测后调整。
+
+# ------------------------------------------------------------- 类别白名单
+# 名字须与 models/yolov8s-seg.yaml 的 names 一致; 节点启动按名字解析
+# class_id(mask 值 = class_id + 1)。wall/floor/door 为必需类。
+classes:
+  wall: wall              # plan 表: class_id 92 / mask 93
+  floor: floor            # 102 / 103
+  door: door-stuff        # 71 / 72
+  ceiling: ceiling-merged # 98 / 99(首版仅统计覆盖率)
+  column: column          # 112 / 113(首版仅统计覆盖率)
+
+# ------------------------------------------------------------- M1 单帧扫描
+scan:
+  erode_px: 3               # mask 内部腐蚀半径(排除遮挡边界; 实测神经深度下少腐蚀)
+  border_px: 4              # 画面边界剔除带宽
+  min_component_area: 150   # 连通区最小像素数(实测放宽)
+  max_points_per_plane: 4000
+  # Experimental depth-range support split; null preserves the baseline.
+  support_depth_gap_m: null
+  ransac_iters: 60
+  inlier_thr_m: 0.06        # RANSAC 内点阈值(实测神经深度噪声大, 放宽)
+  min_plane_inliers: 120    # 实测放宽
+  min_inlier_ratio: 0.15      # 相对连通区剩余点(实测放宽)
+  max_planes_per_component: 3
+  extent_percentile: 95.0
+  ransac_seed: 12345
+  intersect_min_angle_deg: 20.0   # 平面交线最小夹角(非平行)
+  line_support_dist_m: 0.12       # 两侧内点支持交线的最大距离
+  min_edge_len_m: 0.3             # 有限边最小长度
+  # 门框边(LSD + 深度支撑)
+  door_min_pixels: 200
+  door_search_margin_px: 32       # 门区邻域搜索半径
+  lsd_min_len_px: 24
+  door_side_max_angle_deg: 25.0   # 侧框偏离竖直的最大角
+  door_top_max_angle_deg: 25.0    # 上沿偏离水平的最大角
+  door_top_band_ratio: 0.4        # 上沿须位于门区包围盒顶部带内
+  door_depth_support_min: 0.6     # 沿线段有效深度比例
+  door_depth_spread_m: 0.25       # 深度 IQR 上限(排除两侧混合/玻璃反光)
+  min_ray_cos: 0.25               # 射线∩平面时 |n·ray| 下限(排除近平行)
+  door_corner_max_gap_m: 0.15     # 两框边成角的最大 3D 间隙
+  edge_sample_step_m: 0.05        # /structural/scan 采样步长
+
+# ------------------------------------------------------------- IMU
+imu:
+  gyro_static_thresh: 0.05  # 静止判据(rad/s), 静止时 EMA 估零偏
+  gyro_bias_alpha: 0.01
+  gravity_window_s: 0.5     # 重力方向估计窗口
+  gyro_min_coverage: 0.5    # 相邻扫描区间的 IMU 覆盖率下限
+  gyro_buffer: 4000
+
+# ------------------------------------------------------------- M2 结构里程计
+odometry:
+  # 关联门限(语义+方向+区间重叠; LOST 时按 recovery_gate_scale 放宽)
+  # 实测 usb bag 主墙帧间法向变化 p50≈15°/偏移 p50≈0.18m, 按此放宽
+  assoc_normal_deg: 25.0
+  assoc_plane_dist_m: 0.30
+  # Experimental prediction-frame support gate; null preserves the baseline.
+  assoc_plane_bidir_rms_m: null
+  assoc_line_deg: 20.0
+  assoc_line_dist_m: 0.25
+  assoc_corner_dist_m: 0.30
+  recovery_gate_scale: 2.0
+  # single_reference is experimental; fixed-input gains do not validate pose accuracy.
+  reference_strategy: mixed
+  # 鲁棒求解(LM + Huber)
+  lm_iters: 10
+  lm_lambda0: 0.001
+  huber_delta: 1.5
+  plane_max_points: 30      # 每面片参与配准的最大采样点
+  plane_weight_cap: 20.0    # 每面片总权重上限(防墙点淹没门角)
+  line_sample_step_m: 0.05
+  line_max_points: 40
+  gyro_sigma_deg: 1.5       # 陀螺相对旋转先验的 σ(待标定)
+  # 状态机(均为待标定初值)
+  init_min_structures: 1
+  min_tracking_obs: 3
+  min_degraded_obs: 1
+  recovery_min_obs: 2          # 单墙场景墙即全部约束, 恢复不要求更多
+  lost_grace_frames: 30        # 无匹配时先 DEGRADED 预测过渡, 连续 N 帧才 LOST
+  # Experimental rejection grace reduced USB tracking in fixed-input A/B.
+  immediate_innovation_loss: true
+  max_rms_m: 0.08
+  max_rms_degraded_m: 0.15
+  max_innovation_m: 0.8
+  weak_info_ratio: 0.005    # λmin/λmax 低于此判弱约束方向
+  degraded_cov_inflate: 4.0
+  lost_cov_diag: 1.0
+  # 关键帧
+  kf_trans_m: 0.25
+  kf_rot_deg: 12.0
+  max_velocity_mps: 2.0
+
+# ------------------------------------------------------------- M3 稳定地图
+map:
+  assoc_dir_deg: 10.0       # 世界系线方向关联门限
+  assoc_dist_m: 0.10        # 线距门限
+  assoc_corner_dist_m: 0.15
+  join_gap_m: 0.25          # 关联允许的最大区间间隙；导出时不填补该间隙
+  min_confirm_keyframes: 3  # 晋升所需不同可信关键帧数(待标定初值)
+  min_baseline_m: 0.15      # 不同可信关键帧位姿的最大两两平移
+  min_trusted_obs: 3        # 独立非门结构约束的 TRACKING 关键帧数(门不自证)
+  max_confirm_resid_m: 0.08 # 可信关键帧残差统计量上限（见 confirm_resid_stat）
+  confirm_resid_stat: median # 可信 KF 逐帧残差的中位数（排除创建帧）；mean 为旧行为
+  duplicate_suppression: true # 晋升前拒绝与已确认边平行且支撑区间重叠的重复轨迹
+  duplicate_dist_m: 0.30    # 重复边世界线距上限
+  duplicate_cos: 0.95       # 重复边方向余弦下限
+  duplicate_span_iou: 0.70  # 重复边支撑区间 IoU 下限
+  recover_observations: 2   # 冻结后经不同可信 KF 连续验证才恢复
+  freeze_misses: 5          # 连续可靠可见但缺失 N 次 → 冻结
+  withdraw_misses: 10       # 连续可靠反证达到 N 次 → 撤回
+  occlusion_depth_m: 0.25   # 前景比结构近该距离时判遮挡，不累计冲突
+  visible_depth_tol_m: 0.35 # 可靠可见样本的深度一致性门限
+  visible_min_samples: 2    # 每次可靠反证所需的最少投影样本
+  edge_sample_step_m: 0.05
+  voxel_size_m: 0.05        # 发布点云体素去重
+
+# Optional instance identity/appearance layer; launch flags remain disabled.
+instances:
+  # Explicit eligibility, not evidence that a detected object is stationary.
+  # door-stuff, shelf, cabinet, table, painting, column in the bundled 120-class card.
+  motion_class_ids: [71, 87, 100, 101, 111, 112]
+  tracking: {}
+  database: {}
+  # Experimental surface-background features. Does not change write authority.
+  background_class_ids: [92, 102, 98]
+  background_margin_px: 3
+  motion:
+    background_enabled: false

@@ -1,0 +1,30 @@
+# 类别先验表(路线B P1): 按类别名给三类先验——
+#   building: 建筑结构, 不参与"被移动重置"(fusion_node), 也不做动态掩膜
+#   dynamic:  潜在移动物体, mask_node 默认置灰(可被 dynamic_classes 覆盖)
+#   其余类别一律视为 movable(默认, 无需列出)
+# 名字与 seg 模型的 classes yaml 一致即可, 换模型(如 yolo26 COCO80)同样按名字匹配。
+building:
+  - wall
+  - floor
+  - ceiling-merged
+  - window-blind
+  - window-other
+  - door-stuff
+  - column
+  - stairs
+  - roof
+  - shelf
+  - house
+dynamic:
+  - person
+  - cat
+  - dog
+  - animal-other
+  - bird
+  - horse
+  - sheep
+  - cow
+  - elephant
+  - bear
+  - zebra
+  - giraffe

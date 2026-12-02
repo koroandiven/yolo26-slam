@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>mono_semantic_slam</name>
+  <version>0.3.0</version>
+  <description>USB 结构边缘 SLAM(v8): hobot_usb_cam + yolov8s-seg(120类) + 深度(真实/神经) + IMU → 结构扫描(structural_scan) + 结构里程计(structural_odometry) + 稳定边缘地图(structural_map)。不再依赖 stella_vslam_py/SuperPoint。</description>
+  <maintainer email="dev@example.com">dev</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>visualization_msgs</depend>
+  <depend>cv_bridge</depend>
+  <exec_depend>hobot_usb_cam</exec_depend>
+  <exec_depend>hobot_codec</exec_depend>
+  <exec_depend>hobot_shm</exec_depend>
+  <exec_depend>yolo26_seg</exec_depend>
+  <exec_depend>yolo26_depth</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

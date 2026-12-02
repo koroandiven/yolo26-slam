@@ -1,0 +1,16 @@
+# yolov8s-seg 120 类分割模型卡(NV12 480x480 输入, DFL box 解码)。
+# 由 mono_semantic_slam.seg_infer.load_model_card 加载。
+# 路径写法: $(share <pkg>)/... 绝对前缀, 绝对路径原样, 其余相对本卡所在目录。
+name: yolov8s-seg-480-nv12
+model_path: $(share mono_semantic_slam)/models/yolov8s-seg_480x480_nv12.bin
+classes_yaml: $(share mono_semantic_slam)/models/yolov8s-seg.yaml
+# priors: 类别先验表(building/dynamic, 其余 movable), 见 config/class_priors.yaml
+priors: $(share mono_semantic_slam)/config/class_priors.yaml
+input_size: 480            # 模型正方形边长(NV12 短边)
+strides: [8, 16, 32]
+dfl_bins: 16               # box 头 64 = 4 边 x 16 bin (DFL)
+mask_coef_dim: 32          # mces 掩码系数维数 = protos 通道数
+proto_size: [120, 120]
+conf: 0.25                 # sigmoid 域置信度阈值
+iou: 0.45
+max_det: 100
